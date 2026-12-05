@@ -1,0 +1,78 @@
+ScamShield Backend
+
+About ScamShield
+
+ScamShield is a full-stack scam detection and protection platform designed to help users identify suspicious activities, understand potential online threats, and access support.
+
+This repository contains the backend implementation of ScamShield.
+
+Technologies Used
+
+* Node.js
+* Express.js
+* PostgreSQL
+* MongoDB Atlas
+* Prisma ORM
+* JWT Authentication
+* bcrypt
+* Nodemailer
+
+Core Features
+
+* User registration and login
+* Secure password hashing
+* JWT-based authentication
+* Forgot password and password reset
+* Email notifications
+* Scam detection API
+* Scam scan history
+* Customer support ticket functionality
+* Protected API routes
+
+Project Structure
+
+ScamShield-Backend/
+├── config/
+├── controller/
+├── middleware/
+├── models/
+├── prisma/
+├── route/
+├── utils/
+├── server.js
+├── package.json
+└── README.md
+
+Installation
+
+1. Clone the repository:
+
+git clone https://github.com/CJoshua101-devops/ScamShield-Backend.git
+
+2. Enter the project directory:
+
+cd ScamShield-Back-End
+
+3. Install dependencies:
+
+npm install
+
+4. Configure your environment variables in a .env file. Never upload your real credentials or secrets to GitHub.
+5. Run the backend using the appropriate script in package.json.
+
+API Base URL
+
+Local development:
+
+http://localhost:5000
+
+Authentication routes:
+
+* POST /api/auth/register
+* POST /api/auth/login
+* POST /api/auth/forgot-password
+* POST /api/auth/reset-password
+
+Developer
+
+ScamShield Backend — developed as a full-stack software development project
