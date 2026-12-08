@@ -1,23 +1,24 @@
-// ==========================================
+// ============================================
 // SCAMSHIELD - BACKEND SERVER
-// ==========================================
+// ============================================
 
 // 1. LOAD ENVIRONMENT VARIABLES
-require('dotenv').config();
+require("dotenv").config();
 
 // 2. IMPORT DEPENDENCIES
-const express = require('express');
-const cors = require('cors');
+const express = require("express");
+const cors = require("cors");
 
 // 3. IMPORT DATABASE CONNECTIONS
-const connectDB = require('./config/mongodb');
-const prisma = require('./config/prisma');
+const connectDB = require("./config/mongodb");
+const prisma = require("./config/prisma");
 
 // 4. IMPORT ROUTES
-const authRoutes = require('./route/authRoutes');
-const scamRoutes = require('./route/scamRoutes');
-const supportRoutes = require('./route/supportRoutes');
-
+const authRoutes = require("./route/authRoutes");
+const scamRoutes = require("./route/scamRoutes");
+const supportRoutes = require("./route/supportRoutes");
+const scamReportRoutes = require("./route/scamReportRoutes");
+const learningRoutes = require("./route/learningRoutes");
 // 5. INITIALIZE EXPRESS
 const app = express();
 
@@ -27,51 +28,68 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // 7. ROOT TEST ROUTE
-app.get('/', (req, res) => {
+app.get("/", (req, res) => {
   res.status(200).json({
-    message: 'Welcome to ScamShield API!',
-    status: 'Server is running successfully'
+    success: true,
+    message: "Welcome to ScamShield API",
+    status: "Server is running successfully",
   });
 });
 
 // 8. AUTHENTICATION ROUTES
-app.use('/api/auth', authRoutes);
+app.use("/api/auth", authRoutes);
 
 // 9. SCAM DETECTION ROUTES
-app.use('/api/scam', scamRoutes);
+app.use("/api/scam", scamRoutes);
 
 // 10. CUSTOMER SUPPORT ROUTES
-app.use('/api/support', supportRoutes);
+app.use("/api/support", supportRoutes);
 
+// 11. SCAM REPORT ROUTES
+app.use("/api/scam-reports", scamReportRoutes);
 
-// 9. SERVER PORT
+// 12. LEARNING PROGRESS ROUTES
+app.use("/api/learning", learningRoutes);
+
+// 12. HANDLE UNKNOWN ROUTES
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Route not found: ${req.method} ${req.originalUrl}`,
+  });
+});
+
+// 13. SERVER PORT
 const PORT = process.env.PORT || 5000;
 
-// 10. START SERVER
+// 14. START SERVER AND CONNECT DATABASES
 const startServer = async () => {
   try {
     // Connect to MongoDB
     await connectDB();
-    console.log('MongoDB connected successfully');
+    console.log("MongoDB connected successfully");
 
-    // Connect to PostgreSQL using Prisma
+    // Connect to PostgreSQL through Prisma
     await prisma.$connect();
-    console.log('PostgreSQL connected successfully');
+    console.log("PostgreSQL connected successfully");
 
     // Start Express server
     app.listen(PORT, () => {
-      console.log('================================');
-      console.log('SCAMSHIELD BACKEND STARTED');
+      console.log("====================================");
+      console.log("SCAMSHIELD BACKEND STARTED");
       console.log(`Server running on port ${PORT}`);
       console.log(`Local URL: http://localhost:${PORT}`);
-      console.log('================================');
+      console.log("====================================");
     });
-
   } catch (error) {
-    console.error('Server startup failed:', error.message);
+    console.error("Server startup failed:", error.message);
+
+    // Close Prisma connection if startup fails
+    await prisma.$disconnect().catch(() => {});
+
     process.exit(1);
   }
 };
 
-// 11. RUN APPLICATION
+// 15. RUN APPLICATION
 startServer();

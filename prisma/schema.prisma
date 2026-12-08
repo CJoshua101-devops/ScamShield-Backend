@@ -34,29 +34,32 @@ enum MessageSender {
 }
 
 model User {
-  id                   Int      @id @default(autoincrement())
+  id                   Int       @id @default(autoincrement())
   name                 String
-  email                String   @unique
+  email                String    @unique
   password             String
   resetPasswordToken   String?
   resetPasswordExpires DateTime?
-  role                 UserRole @default(USER)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  role                 UserRole  @default(USER)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  scans    Scan[]
-  tickets  Ticket[]
+  scans            Scan[]
+  tickets          Ticket[]
+  scamReports      ScamReport[]
+  learningProgress LearningProgress[]
 }
+
 model Scan {
-  id          Int      @id @default(autoincrement())
-  userId      Int
-  type        String
-  content     String   @db.Text
-  riskLevel   String
-  suspicious  Boolean
-  indicators  String[]
-  message     String
-  createdAt   DateTime @default(now())
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  type       String
+  content    String   @db.Text
+  riskLevel  String
+  suspicious Boolean
+  indicators String[]
+  message    String
+  createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -91,4 +94,43 @@ model TicketMessage {
   ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+}
+
+enum ScamReportStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ACTION_REQUIRED
+  RESOLVED
+  REJECTED
+}
+
+model ScamReport {
+  id             Int              @id @default(autoincrement())
+  userId         Int
+  category       String
+  suspiciousItem String
+  description    String           @db.Text
+  contactEmail   String?
+  status         ScamReportStatus @default(SUBMITTED)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LearningProgress {
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  courseKey        String
+  courseTitle      String
+  completedLessons Int       @default(0)
+  totalLessons     Int
+  completed        Boolean   @default(false)
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseKey])
 }
