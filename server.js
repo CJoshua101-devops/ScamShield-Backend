@@ -8,6 +8,7 @@ require("dotenv").config();
 // 2. IMPORT DEPENDENCIES
 const express = require("express");
 const cors = require("cors");
+const { Pool } = require("pg");
 
 // 3. IMPORT DATABASE CONNECTIONS
 const connectDB = require("./config/mongodb");
@@ -69,9 +70,23 @@ const startServer = async () => {
     await connectDB();
     console.log("MongoDB connected successfully");
 
-    // Connect to PostgreSQL through Prisma
-    await prisma.$connect();
-    console.log("PostgreSQL connected successfully");
+    // TEMPORARY: Test PostgreSQL directly
+     const testPool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+      });
+
+      try {
+        const result = await testPool.query("SELECT NOW() AS db_time");
+        console.log("DIRECT POSTGRESQL QUERY SUCCESS:", result.rows[0]);
+      } catch (error) {
+        console.error("DIRECT POSTGRESQL QUERY FAILED:", error.message);
+      } finally {
+        await testPool.end();
+      }
+
+      // Connect to PostgreSQL through Prisma
+      await prisma.$connect();
+      console.log("PostgreSQL connected successfully");
 
     // Start Express server
     app.listen(PORT, () => {
