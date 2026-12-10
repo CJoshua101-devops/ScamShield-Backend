@@ -79,13 +79,18 @@ const startServer = async () => {
         const result = await testPool.query("SELECT NOW() AS db_time");
         console.log("DIRECT POSTGRESQL QUERY SUCCESS:", result.rows[0]);
       } catch (error) {
-        console.error("DIRECT POSTGRESQL QUERY FAILED:", {
-          message: error.message,
-          code: error.code,
-          address: error.address,
-          port: error.port,
-          syscall: error.syscall,
-       });
+        console.error(
+          "POSTGRESQL_DIAGNOSTIC:",
+           JSON.stringify({
+            message: error.message,
+            code: error.code,
+            address: error.address,
+            port: error.port,
+            syscall: error.syscall,
+            cause: error.cause?.message,
+           causeCode: error.cause?.code,
+        })
+      );
       } finally {
         await testPool.end();
       }
