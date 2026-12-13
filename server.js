@@ -1,5 +1,6 @@
 // ============================================
 // SCAMSHIELD - BACKEND SERVER
+// LOCAL DEVELOPMENT + RENDER
 // ============================================
 
 // 1. LOAD ENVIRONMENT VARIABLES
@@ -8,7 +9,6 @@ require("dotenv").config();
 // 2. IMPORT DEPENDENCIES
 const express = require("express");
 const cors = require("cors");
-const { Pool } = require("pg");
 
 // 3. IMPORT DATABASE CONNECTIONS
 const connectDB = require("./config/mongodb");
@@ -20,10 +20,11 @@ const scamRoutes = require("./route/scamRoutes");
 const supportRoutes = require("./route/supportRoutes");
 const scamReportRoutes = require("./route/scamReportRoutes");
 const learningRoutes = require("./route/learningRoutes");
+
 // 5. INITIALIZE EXPRESS
 const app = express();
 
-// 6. MIDDLEWARE CONFIGURATION
+// 6. MIDDLEWARE
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -37,22 +38,14 @@ app.get("/", (req, res) => {
   });
 });
 
-// 8. AUTHENTICATION ROUTES
+// 8. API ROUTES
 app.use("/api/auth", authRoutes);
-
-// 9. SCAM DETECTION ROUTES
 app.use("/api/scam", scamRoutes);
-
-// 10. CUSTOMER SUPPORT ROUTES
 app.use("/api/support", supportRoutes);
-
-// 11. SCAM REPORT ROUTES
 app.use("/api/scam-reports", scamReportRoutes);
-
-// 12. LEARNING PROGRESS ROUTES
 app.use("/api/learning", learningRoutes);
 
-// 12. HANDLE UNKNOWN ROUTES
+// 9. UNKNOWN ROUTES
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -60,46 +53,34 @@ app.use((req, res) => {
   });
 });
 
-// 13. SERVER PORT
+// 10. ERROR HANDLER
+app.use((error, req, res, next) => {
+  console.error("SERVER ERROR:", error);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  res.status(500).json({
+    success: false,
+    message: "Internal server error.",
+  });
+});
+
+// 11. SERVER STARTUP
 const PORT = process.env.PORT || 5000;
 
-// 14. START SERVER AND CONNECT DATABASES
 const startServer = async () => {
   try {
-    // Connect to MongoDB
+    // Connect MongoDB
     await connectDB();
     console.log("MongoDB connected successfully");
 
-    // TEMPORARY: Test PostgreSQL directly
-     const testPool = new Pool({
-        connectionString: process.env.DATABASE_URL,
-      });
+    // Connect PostgreSQL through Prisma
+    await prisma.$connect();
+    console.log("PostgreSQL connected successfully");
 
-      try {
-        const result = await testPool.query("SELECT NOW() AS db_time");
-        console.log("DIRECT POSTGRESQL QUERY SUCCESS:", result.rows[0]);
-      } catch (error) {
-        console.error(
-          "POSTGRESQL_DIAGNOSTIC:",
-           JSON.stringify({
-            message: error.message,
-            code: error.code,
-            address: error.address,
-            port: error.port,
-            syscall: error.syscall,
-            cause: error.cause?.message,
-           causeCode: error.cause?.code,
-        })
-      );
-      } finally {
-        await testPool.end();
-      }
-
-      // Connect to PostgreSQL through Prisma
-      await prisma.$connect();
-      console.log("PostgreSQL connected successfully");
-
-    // Start Express server
+    // Start server only after both connections succeed
     app.listen(PORT, () => {
       console.log("====================================");
       console.log("SCAMSHIELD BACKEND STARTED");
@@ -108,14 +89,19 @@ const startServer = async () => {
       console.log("====================================");
     });
   } catch (error) {
-    console.error("Server startup failed:", error.message);
+    console.error("DATABASE OR SERVER STARTUP FAILED:");
+    console.error(error);
 
-    // Close Prisma connection if startup fails
     await prisma.$disconnect().catch(() => {});
 
     process.exit(1);
   }
 };
 
-// 15. RUN APPLICATION
-startServer();
+// 12. START APPLICATION
+if (require.main === module) {
+  startServer();
+}
+
+// Export application
+module.exports = app;
