@@ -1,32 +1,39 @@
-const { Resend } = require("resend");
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+const nodemailer = require("nodemailer");
 
 const sendEmail = async ({ to, subject, text, html }) => {
   try {
-    if (!process.env.RESEND_API_KEY) {
-      throw new Error("RESEND_API_KEY is missing from environment variables.");
+    if (!process.env.SMTP_USER) {
+      throw new Error("SMTP_USER is missing from environment variables.");
     }
 
-    if (!process.env.EMAIL_FROM) {
-      throw new Error("EMAIL_FROM is missing from environment variables.");
+    if (!process.env.SMTP_PASS) {
+      throw new Error("SMTP_PASS is missing from environment variables.");
     }
 
-    const { data, error } = await resend.emails.send({
-      from: process.env.EMAIL_FROM,
+    const transporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+
+    const result = await transporter.sendMail({
+      from: {
+        name: "ScamShield",
+        address: process.env.SMTP_USER,
+      },
       to,
       subject,
       text,
       html,
     });
 
-    if (error) {
-      throw new Error(error.message);
-    }
+    console.log("Email sent successfully:", result.messageId);
 
-    console.log("Email sent successfully:", data.id);
-
-    return data;
+    return result;
   } catch (error) {
     console.error("EMAIL SENDING ERROR:", error.message);
     throw error;
